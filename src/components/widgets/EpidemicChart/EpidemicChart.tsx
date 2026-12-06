@@ -17,6 +17,36 @@ import {
   selectIsLoading,
   setChartType,
 } from '../../../store/slices/dashboardSlice';
+import { Panel, SegmentedControl, StateMessage } from '../../../ui';
+
+const CHART_TYPE_OPTIONS = [
+  { value: 'grouped', label: 'Grouped' },
+  { value: 'stacked', label: 'Stacked' },
+] as const;
+
+// SVG presentation attributes and inline styles resolve CSS variables at paint time, so the chart
+// follows the light/dark token values without reading the theme from Redux.
+const SERIES_COLORS = {
+  cases: 'var(--color-chart-1)',
+  recovered: 'var(--color-chart-2)',
+  active: 'var(--color-chart-3)',
+  deaths: 'var(--color-chart-4)',
+} as const;
+
+const AXIS_TICK = { fill: 'var(--color-chart-axis)', fontSize: 'var(--text-xs)' };
+
+const TOOLTIP_STYLE = {
+  backgroundColor: 'var(--color-surface)',
+  borderColor: 'var(--color-border)',
+  borderRadius: 'var(--radius-control)',
+  boxShadow: 'var(--shadow-popover)',
+  color: 'var(--color-fg)',
+  fontSize: 'var(--text-sm)',
+};
+
+// Recharts lays out SVG geometry in plain pixel numbers; these are chart layout, not design tokens.
+const CHART_MARGIN = { top: 10, right: 10, left: 0, bottom: 25 };
+const BAR_TOP_RADIUS: [number, number, number, number] = [4, 4, 0, 0];
 
 const formatYAxis = (val: number): string => {
   if (val >= 1_000_000) {
@@ -29,7 +59,7 @@ const formatYAxis = (val: number): string => {
 };
 
 export const EpidemicChart = ({
-  title = 'Порівняльний аналіз (Топ-10 країн вибірки)',
+  title = 'Recharts',
   data: propData,
   chartType: propChartType,
   onChartTypeChange: propOnChartTypeChange,
@@ -40,7 +70,6 @@ export const EpidemicChart = ({
   const reduxData = useAppSelector(selectChartData);
   const reduxChartType = useAppSelector(selectChartType);
   const reduxIsLoading = useAppSelector(selectIsLoading);
-  const isDark = useAppSelector((state) => state.theme.theme === 'dark');
 
   const data = propData ?? reduxData;
   const currentChartType = propChartType ?? reduxChartType;
@@ -54,129 +83,64 @@ export const EpidemicChart = ({
     }
   };
 
-  const gridColor = isDark ? '#374151' : '#e5e7eb';
-  const tickColor = isDark ? '#9ca3af' : '#6b7280';
-
   return (
-    <div className="p-5 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs space-y-4 transition-colors">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
-        <div>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100 text-base">{title}</h3>
-        </div>
-
-        <div className="flex items-center gap-1 p-1 bg-gray-100 dark:bg-gray-800 rounded-lg shrink-0">
-          <button
-            type="button"
-            onClick={() => handleChartTypeChange('grouped')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
-              currentChartType === 'grouped'
-                ? 'bg-white dark:bg-gray-900 text-blue-600 dark:text-blue-400 shadow-xs font-semibold'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-            }`}
-          >
-            Grouped
-          </button>
-          <button
-            type="button"
-            onClick={() => handleChartTypeChange('stacked')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer ${
-              currentChartType === 'stacked'
-                ? 'bg-white dark:bg-gray-900 text-blue-600 dark:text-blue-400 shadow-xs font-semibold'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-            }`}
-          >
-            Stacked
-          </button>
-        </div>
-      </div>
-
+    <Panel
+      title={title}
+      actions={
+        <SegmentedControl
+          aria-label="Тип графіка"
+          options={CHART_TYPE_OPTIONS}
+          value={currentChartType}
+          onChange={handleChartTypeChange}
+        />
+      }
+    >
       {isLoading && (
-        <div className="h-80 flex flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400">
-          <div className="w-8 h-8 border-3 border-blue-600 dark:border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-medium">Оновлення графічних показників...</p>
-        </div>
+        <StateMessage variant="loading" description="Оновлення графічних показників..." className="h-80" />
       )}
 
       {!isLoading && data.length === 0 && (
-        <div className="h-80 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
-          Немає даних для побудови графіка за вибраними фільтрами
-        </div>
+        <StateMessage
+          variant="empty"
+          description="Немає даних для побудови графіка за вибраними фільтрами"
+          className="h-80"
+        />
       )}
 
       {!isLoading && data.length > 0 && (
         <div className="w-full h-80 pt-2">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} opacity={0.6} />
-              <XAxis
-                dataKey="name"
-                tick={{ fill: tickColor, fontSize: 11 }}
-                angle={-20}
-                textAnchor="end"
-                height={45}
-              />
-              <YAxis
-                tick={{ fill: tickColor, fontSize: 11 }}
-                tickFormatter={formatYAxis}
-              />
+            <BarChart data={data} margin={CHART_MARGIN}>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
+              <XAxis dataKey="name" tick={AXIS_TICK} angle={-20} textAnchor="end" height={45} />
+              <YAxis tick={AXIS_TICK} tickFormatter={formatYAxis} />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: isDark ? '#111827' : '#ffffff',
-                  borderColor: isDark ? '#374151' : '#e5e7eb',
-                  borderRadius: '0.5rem',
-                  color: isDark ? '#f3f4f6' : '#111827',
-                  fontSize: '0.875rem',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-                }}
-                itemStyle={{ color: isDark ? '#f3f4f6' : '#111827' }}
+                contentStyle={TOOLTIP_STYLE}
+                itemStyle={{ color: 'var(--color-fg)' }}
+                cursor={{ fill: 'var(--color-surface-hover)' }}
                 formatter={(value: unknown, name: unknown) => [
                   typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
                   String(name ?? ''),
                 ]}
               />
-              <Legend wrapperStyle={{ paddingTop: '10px', fontSize: '12px' }} />
+              <Legend wrapperStyle={{ paddingTop: 'calc(var(--spacing) * 2.5)', fontSize: 'var(--text-xs)' }} />
 
               {currentChartType === 'grouped' ? (
                 <>
-                  <Bar
-                    dataKey="cases"
-                    name="Усього випадків"
-                    fill="#3b82f6"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="recovered"
-                    name="Одужало"
-                    fill="#10b981"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="deaths"
-                    name="Смерті"
-                    fill="#ef4444"
-                    radius={[4, 4, 0, 0]}
-                  />
+                  <Bar dataKey="cases" name="Усього випадків" fill={SERIES_COLORS.cases} radius={BAR_TOP_RADIUS} />
+                  <Bar dataKey="recovered" name="Одужало" fill={SERIES_COLORS.recovered} radius={BAR_TOP_RADIUS} />
+                  <Bar dataKey="deaths" name="Смерті" fill={SERIES_COLORS.deaths} radius={BAR_TOP_RADIUS} />
                 </>
               ) : (
                 <>
-                  <Bar
-                    dataKey="recovered"
-                    name="Одужало"
-                    stackId="epidemic"
-                    fill="#10b981"
-                  />
-                  <Bar
-                    dataKey="active"
-                    name="Активні"
-                    stackId="epidemic"
-                    fill="#6366f1"
-                  />
+                  <Bar dataKey="recovered" name="Одужало" stackId="epidemic" fill={SERIES_COLORS.recovered} />
+                  <Bar dataKey="active" name="Активні" stackId="epidemic" fill={SERIES_COLORS.active} />
                   <Bar
                     dataKey="deaths"
                     name="Смерті"
                     stackId="epidemic"
-                    fill="#ef4444"
-                    radius={[4, 4, 0, 0]}
+                    fill={SERIES_COLORS.deaths}
+                    radius={BAR_TOP_RADIUS}
                   />
                 </>
               )}
@@ -184,6 +148,6 @@ export const EpidemicChart = ({
           </ResponsiveContainer>
         </div>
       )}
-    </div>
+    </Panel>
   );
 };

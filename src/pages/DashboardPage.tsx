@@ -1,28 +1,29 @@
 import { useEffect } from 'react';
-import {
-  Counter,
-  FilteredList,
-  FilterForm,
-  KpiCard,
-  Toggle,
-  EpidemicChart,
-} from '../components/widgets';
+import { Counter, FilteredList, FilterForm, Toggle, EpidemicChart } from '../components/widgets';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchCountriesThunk,
   selectCountries,
-  selectFilters,
+  selectIsFiltered,
   selectKpiCards,
-  selectOnlyFavorites,
 } from '../store/slices/dashboardSlice';
-import type { EpidemicKpi } from '../types/dashboard';
+import type { MetricType } from '../types/dashboard';
+import { Heading, StatCard } from '../ui';
+import type { StatValueTone } from '../ui';
+
+// Domain meaning of a metric lives in the app; the design system only knows neutral tones.
+const metricValueTone: Record<MetricType, StatValueTone> = {
+  cases: 'default',
+  recovered: 'success',
+  deaths: 'danger',
+  active: 'primary',
+};
 
 export function DashboardPage() {
   const dispatch = useAppDispatch();
   const countries = useAppSelector(selectCountries);
   const kpiCards = useAppSelector(selectKpiCards);
-  const filters = useAppSelector(selectFilters);
-  const onlyFavorites = useAppSelector(selectOnlyFavorites);
+  const isFiltered = useAppSelector(selectIsFiltered);
 
   useEffect(() => {
     if (countries.length === 0) {
@@ -33,27 +34,21 @@ export function DashboardPage() {
     }
   }, [dispatch, countries.length]);
 
-  const isFiltered =
-    filters.continent !== 'Всі' ||
-    filters.minCases > 0 ||
-    filters.search.trim() !== '' ||
-    onlyFavorites;
-
   return (
     <>
       <section>
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+        <Heading level={2} className="mb-3">
           {isFiltered ? 'Показники за поточною вибіркою' : 'Глобальні показники'}
-        </h2>
+        </Heading>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {kpiCards.map((kpi: EpidemicKpi) => (
-            <KpiCard
+          {kpiCards.map((kpi) => (
+            <StatCard
               key={kpi.id}
-              title={kpi.title}
+              label={kpi.title}
               value={kpi.value}
-              change={kpi.change}
-              type={kpi.type}
-              isPositive={kpi.isPositive}
+              valueTone={metricValueTone[kpi.type]}
+              caption={kpi.change}
+              captionTone={kpi.isPositive ? 'success' : 'danger'}
             />
           ))}
         </div>
@@ -64,23 +59,23 @@ export function DashboardPage() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+        <Heading level={2} className="mb-3">
           Візуалізація розподілу показників
-        </h2>
+        </Heading>
         <EpidemicChart />
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+        <Heading level={2} className="mb-3">
           Деталізація за регіонами
-        </h2>
+        </Heading>
         <FilteredList />
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-3">
+        <Heading level={2} className="mb-3">
           Параметри аналітики
-        </h2>
+        </Heading>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Counter
             title="Період історичної динаміки"
@@ -90,11 +85,7 @@ export function DashboardPage() {
             min={7}
             max={90}
           />
-          <Toggle
-            label="Формат числових даних"
-            optionA="Абсолютні значення"
-            optionB="На 1 млн населення"
-          />
+          <Toggle label="Формат числових даних" optionA="Абсолютні значення" optionB="На 1 млн населення" />
         </div>
       </section>
     </>

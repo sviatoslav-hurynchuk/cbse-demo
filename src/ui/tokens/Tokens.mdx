@@ -1,0 +1,81 @@
+import { Meta, ColorPalette, ColorItem, Typeset } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Design Tokens" />
+
+# Design Tokens
+
+Single source of truth: `src/ui/tokens/tokens.css`. Components use only the semantic tokens below,
+exposed by Tailwind as utilities (`bg-surface`, `text-fg-muted`, `rounded-card`, `shadow-card`).
+The dark theme overrides the same variables under `.dark`, so components never use `dark:` prefixes.
+
+export const surfaces = {
+  canvas: 'var(--color-canvas)',
+  surface: 'var(--color-surface)',
+  'surface-muted': 'var(--color-surface-muted)',
+  'surface-hover': 'var(--color-surface-hover)',
+};
+export const borders = { border: 'var(--color-border)', 'border-strong': 'var(--color-border-strong)' };
+export const text = { fg: 'var(--color-fg)', 'fg-muted': 'var(--color-fg-muted)', 'fg-subtle': 'var(--color-fg-subtle)' };
+export const primary = {
+  primary: 'var(--color-primary)',
+  'primary-hover': 'var(--color-primary-hover)',
+  'primary-fg': 'var(--color-primary-fg)',
+  'primary-soft': 'var(--color-primary-soft)',
+  ring: 'var(--color-ring)',
+};
+export const status = {
+  success: 'var(--color-success)',
+  danger: 'var(--color-danger)',
+  warning: 'var(--color-warning)',
+  accent: 'var(--color-accent)',
+};
+export const chart = {
+  'chart-1': 'var(--color-chart-1)',
+  'chart-2': 'var(--color-chart-2)',
+  'chart-3': 'var(--color-chart-3)',
+  'chart-4': 'var(--color-chart-4)',
+  'chart-grid': 'var(--color-chart-grid)',
+};
+
+export const Palette = () => (
+  <ColorPalette>
+    <ColorItem title="Surfaces" subtitle="--color-canvas / surface-*" colors={surfaces} />
+    <ColorItem title="Borders" subtitle="--color-border*" colors={borders} />
+    <ColorItem title="Text" subtitle="--color-fg*" colors={text} />
+    <ColorItem title="Primary" subtitle="--color-primary*" colors={primary} />
+    <ColorItem title="Status" subtitle="success / danger / warning / accent" colors={status} />
+    <ColorItem title="Data visualisation" subtitle="--color-chart-*" colors={chart} />
+  </ColorPalette>
+);
+
+## Colours — light
+
+<Palette />
+
+## Colours — dark
+
+The same swatches inside a `.dark` scope: only the variable values change.
+
+<div className="dark">
+  <Palette />
+</div>
+
+## Typography
+
+<Typeset
+  fontSizes={['var(--text-xs)', 'var(--text-sm)', 'var(--text-base)', 'var(--text-lg)', 'var(--text-2xl)', 'var(--text-3xl)']}
+  fontWeight={600}
+  sampleText="Статистика COVID-19 по країнах"
+  fontFamily="var(--font-sans)"
+/>
+
+## Radii and shadows
+
+| Token | Value | Utility |
+| --- | --- | --- |
+| `--radius-media` | 0.25rem | `rounded-media` (thumbnails, flags) |
+| `--radius-control` | 0.5rem | `rounded-control` (buttons, inputs) |
+| `--radius-card` | 0.75rem | `rounded-card` (cards, panels) |
+| `--shadow-card` | subtle 1px | `shadow-card` |
+| `--shadow-popover` | elevated | `shadow-popover` (tooltips) |
+| `--spacing` | 0.25rem | base unit of `p-*`, `gap-*`, `m-*` |

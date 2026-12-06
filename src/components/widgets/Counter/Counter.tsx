@@ -1,6 +1,6 @@
 import type { CounterProps } from './types';
 import { useState } from 'react';
-import { Button } from '../../common/Button';
+import { Button, Card, Heading, Text } from '../../../ui';
 
 export const Counter = ({
   title = 'Період аналізу динаміки',
@@ -25,39 +25,30 @@ export const Counter = ({
   }
 
   return (
-    <div className="p-5 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 transition-colors">
-      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mt-1">{title}</h4>
-      <div className="my-3 text-3xl font-bold text-gray-900 dark:text-gray-100">
-        {count} <span className="text-base font-normal text-gray-500 dark:text-gray-400">{unit}</span>
-      </div>
-      <p className="text-xs text-gray-400 dark:text-gray-500">
-        Крок: ±{step} {unit} (діапазон: {min}–{max})
+    <Card>
+      <Heading level={3} size="sm">
+        {title}
+      </Heading>
+      <p className="my-3 text-3xl font-bold text-fg">
+        {count}{' '}
+        <Text as="span" size="base" tone="muted">
+          {unit}
+        </Text>
       </p>
-      <div className="flex gap-2 mt-4">
-        <Button
-          onClick={handleDecrease}
-          variant="secondary"
-          disabled={count <= min}
-        >
+      <Text size="xs" tone="subtle">
+        Крок: ±{step} {unit} (діапазон: {min}–{max})
+      </Text>
+      <div className="flex flex-wrap gap-2 mt-4">
+        <Button variant="secondary" onClick={handleDecrease} disabled={count <= min}>
           − {step} {unit}
         </Button>
-
-        <Button
-          onClick={handleIncrease}
-          variant="primary"
-          disabled={count >= max}
-        >
+        <Button variant="primary" onClick={handleIncrease} disabled={count >= max}>
           + {step} {unit}
         </Button>
-
-        <Button
-          onClick={handleReset}
-          variant="outline"
-          disabled={count === initialValue}
-        >
+        <Button variant="outline" onClick={handleReset} disabled={count === initialValue}>
           Скинути
         </Button>
       </div>
-    </div>
+    </Card>
   );
 };

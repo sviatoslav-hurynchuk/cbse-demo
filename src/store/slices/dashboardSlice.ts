@@ -146,6 +146,16 @@ export const selectValidationErrors = createSelector(
   (filters) => validateFilters(filters)
 );
 
+// Mirrors selectFilteredCountries: an invalid search is ignored there, so it must not count as an active filter here.
+export const selectIsFiltered = createSelector(
+  [selectFilters, selectValidationErrors, selectOnlyFavorites],
+  (filters, errors, onlyFavorites) =>
+    filters.continent !== 'Всі' ||
+    filters.minCases > 0 ||
+    (!errors.search && filters.search.trim() !== '') ||
+    onlyFavorites
+);
+
 export const selectAvailableContinents = createSelector(
   [selectCountries],
   (countries) => ['Всі', ...Array.from(new Set(countries.map((c) => c.continent).filter(Boolean)))]
@@ -184,18 +194,12 @@ export const selectFilteredCountries = createSelector(
 );
 
 export const selectKpiCards = createSelector(
-  [selectFilteredCountries, selectFilters, selectOnlyFavorites],
-  (filteredCountries, filters, onlyFavorites): EpidemicKpi[] => {
+  [selectFilteredCountries, selectIsFiltered],
+  (filteredCountries, isFiltered): EpidemicKpi[] => {
     const totalCases = filteredCountries.reduce((sum, c) => sum + c.cases, 0);
     const totalRecovered = filteredCountries.reduce((sum, c) => sum + c.recovered, 0);
     const totalDeaths = filteredCountries.reduce((sum, c) => sum + c.deaths, 0);
     const activeCases = Math.max(0, totalCases - totalRecovered - totalDeaths);
-
-    const isFiltered =
-      filters.continent !== 'Всі' ||
-      filters.minCases > 0 ||
-      filters.search.trim() !== '' ||
-      onlyFavorites;
 
     const scopeLabel = isFiltered ? 'за поточною вибіркою' : 'глобально по світу';
 
