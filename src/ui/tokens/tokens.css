@@ -1,0 +1,170 @@
+/*
+ * Design tokens: the single source of truth for every visual constant.
+ *
+ * Two tiers:
+ *  1. Primitive palette (`--palette-*`) on :root. Raw colour values only, no utilities are
+ *     generated from them, so components cannot reach for "blue-600" directly.
+ *  2. Semantic tokens inside `@theme`. Tailwind turns each one into utilities
+ *     (`--color-surface` -> `bg-surface`, `text-surface`, `border-surface`), and the same
+ *     variables are readable from JS/SVG via `var(--color-*)` (Recharts).
+ *
+ * Components may only use tier 2. Changing the brand or a theme means editing this file only.
+ */
+
+:root {
+  --palette-white: #fff;
+
+  --palette-gray-50: oklch(98.5% 0.002 247.839);
+  --palette-gray-100: oklch(96.7% 0.003 264.542);
+  --palette-gray-200: oklch(92.8% 0.006 264.531);
+  --palette-gray-300: oklch(87.2% 0.01 258.338);
+  --palette-gray-400: oklch(70.7% 0.022 261.325);
+  --palette-gray-500: oklch(55.1% 0.027 264.364);
+  --palette-gray-700: oklch(37.3% 0.034 259.733);
+  --palette-gray-800: oklch(27.8% 0.033 256.848);
+  --palette-gray-900: oklch(21% 0.034 264.665);
+  --palette-gray-950: oklch(13% 0.028 261.692);
+
+  --palette-blue-100: oklch(93.2% 0.032 255.585);
+  --palette-blue-300: oklch(80.9% 0.105 251.813);
+  --palette-blue-400: oklch(70.7% 0.165 254.624);
+  --palette-blue-500: oklch(62.3% 0.214 259.815);
+  --palette-blue-600: oklch(54.6% 0.245 262.881);
+  --palette-blue-700: oklch(48.8% 0.243 264.376);
+  --palette-blue-800: oklch(42.4% 0.199 265.638);
+  --palette-blue-950: oklch(28.2% 0.091 267.935);
+
+  --palette-emerald-50: oklch(97.9% 0.021 166.113);
+  --palette-emerald-400: oklch(76.5% 0.177 163.223);
+  --palette-emerald-500: oklch(69.6% 0.17 162.48);
+  --palette-emerald-600: oklch(59.6% 0.145 163.225);
+  --palette-emerald-950: oklch(26.2% 0.051 172.552);
+
+  --palette-rose-50: oklch(96.9% 0.015 12.422);
+  --palette-rose-400: oklch(71.2% 0.194 13.428);
+  --palette-rose-500: oklch(64.5% 0.246 16.439);
+  --palette-rose-600: oklch(58.6% 0.253 17.585);
+  --palette-rose-950: oklch(27.1% 0.105 12.094);
+
+  --palette-amber-100: oklch(96.2% 0.059 95.617);
+  --palette-amber-400: oklch(82.8% 0.189 84.429);
+  --palette-amber-500: oklch(76.9% 0.188 70.08);
+  --palette-amber-600: oklch(66.6% 0.179 58.318);
+  --palette-amber-800: oklch(47.3% 0.137 46.201);
+  --palette-amber-950: oklch(27.9% 0.077 45.635);
+
+  --palette-indigo-500: oklch(58.5% 0.233 277.117);
+}
+
+/*
+ * `static` forces Tailwind to emit every variable even before a utility uses it:
+ * Recharts reads `var(--color-chart-*)` from TSX, which Tailwind's class scanner cannot see.
+ */
+@theme static {
+  --color-canvas: var(--palette-gray-50);
+  --color-surface: var(--palette-white);
+  --color-surface-muted: var(--palette-gray-100);
+  --color-surface-hover: var(--palette-gray-50);
+
+  --color-border: var(--palette-gray-200);
+  --color-border-strong: var(--palette-gray-300);
+
+  --color-fg: var(--palette-gray-900);
+  --color-fg-muted: var(--palette-gray-500);
+  --color-fg-subtle: var(--palette-gray-400);
+
+  --color-primary: var(--palette-blue-600);
+  --color-primary-hover: var(--palette-blue-700);
+  --color-on-primary: var(--palette-white);
+  --color-primary-fg: var(--palette-blue-600);
+  --color-primary-soft: var(--palette-blue-100);
+  --color-on-primary-soft: var(--palette-blue-800);
+  --color-ring: var(--palette-blue-500);
+
+  --color-success: var(--palette-emerald-600);
+  --color-success-soft: var(--palette-emerald-50);
+  --color-danger: var(--palette-rose-600);
+  --color-danger-soft: var(--palette-rose-50);
+  --color-warning: var(--palette-amber-600);
+  --color-warning-soft: var(--palette-amber-100);
+  --color-on-warning-soft: var(--palette-amber-800);
+  --color-accent: var(--palette-amber-500);
+
+  /* Mid-tone categorical series stay readable on both light and dark surfaces, so no dark override. */
+  --color-chart-1: var(--palette-blue-500);
+  --color-chart-2: var(--palette-emerald-500);
+  --color-chart-3: var(--palette-indigo-500);
+  --color-chart-4: var(--palette-rose-500);
+  --color-chart-grid: var(--palette-gray-200);
+  --color-chart-axis: var(--palette-gray-500);
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial,
+    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+  --text-sm--line-height: calc(1.25 / 0.875);
+  --text-base: 1rem;
+  --text-base--line-height: calc(1.5 / 1);
+  --text-lg: 1.125rem;
+  --text-lg--line-height: calc(1.75 / 1.125);
+  --text-xl: 1.25rem;
+  --text-xl--line-height: calc(1.75 / 1.25);
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: calc(2 / 1.5);
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: calc(2.25 / 1.875);
+
+  --spacing: 0.25rem;
+
+  --radius-media: 0.25rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-popover: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+/*
+ * The semantic variables themselves are overridden, not the palette they point to: a custom
+ * property's var() is resolved where it is declared (:root) and children inherit the computed
+ * value, so redefining a palette entry under .dark would not reach `--color-surface`.
+ * `.dark` lives on #root (see storageMiddleware / main.tsx), never on <html>.
+ */
+.dark {
+  color-scheme: dark;
+
+  --color-canvas: var(--palette-gray-950);
+  --color-surface: var(--palette-gray-900);
+  --color-surface-muted: var(--palette-gray-800);
+  --color-surface-hover: var(--palette-gray-800);
+
+  --color-border: var(--palette-gray-800);
+  --color-border-strong: var(--palette-gray-700);
+
+  --color-fg: var(--palette-gray-100);
+  --color-fg-muted: var(--palette-gray-400);
+  --color-fg-subtle: var(--palette-gray-500);
+
+  --color-primary: var(--palette-blue-500);
+  --color-primary-hover: var(--palette-blue-600);
+  --color-primary-fg: var(--palette-blue-400);
+  --color-primary-soft: var(--palette-blue-950);
+  --color-on-primary-soft: var(--palette-blue-300);
+
+  --color-success: var(--palette-emerald-400);
+  --color-success-soft: var(--palette-emerald-950);
+  --color-danger: var(--palette-rose-400);
+  --color-danger-soft: var(--palette-rose-950);
+  --color-warning: var(--palette-amber-400);
+  --color-warning-soft: var(--palette-amber-950);
+  --color-on-warning-soft: var(--palette-amber-400);
+
+  --color-chart-grid: var(--palette-gray-700);
+  --color-chart-axis: var(--palette-gray-400);
+}
