@@ -61,6 +61,16 @@
  * Recharts reads `var(--color-chart-*)` from TSX, which Tailwind's class scanner cannot see.
  */
 @theme static {
+  /*
+   * Drop Tailwind's built-in scales so only the tokens below generate utilities: `bg-gray-500`,
+   * `rounded-xl` or `shadow-md` simply do not exist, which makes magic values impossible, not just discouraged.
+   */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
   --color-canvas: var(--palette-gray-50);
   --color-surface: var(--palette-white);
   --color-surface-muted: var(--palette-gray-100);
