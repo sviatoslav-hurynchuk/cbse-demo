@@ -4,9 +4,8 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchCountriesThunk,
   selectCountries,
-  selectFilters,
+  selectIsFiltered,
   selectKpiCards,
-  selectOnlyFavorites,
 } from '../store/slices/dashboardSlice';
 import type { MetricType } from '../types/dashboard';
 import { Heading, StatCard } from '../ui';
@@ -24,8 +23,7 @@ export function DashboardPage() {
   const dispatch = useAppDispatch();
   const countries = useAppSelector(selectCountries);
   const kpiCards = useAppSelector(selectKpiCards);
-  const filters = useAppSelector(selectFilters);
-  const onlyFavorites = useAppSelector(selectOnlyFavorites);
+  const isFiltered = useAppSelector(selectIsFiltered);
 
   useEffect(() => {
     if (countries.length === 0) {
@@ -35,12 +33,6 @@ export function DashboardPage() {
       };
     }
   }, [dispatch, countries.length]);
-
-  const isFiltered =
-    filters.continent !== 'Всі' ||
-    filters.minCases > 0 ||
-    filters.search.trim() !== '' ||
-    onlyFavorites;
 
   return (
     <>
