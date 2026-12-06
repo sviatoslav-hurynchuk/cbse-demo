@@ -1,32 +1,109 @@
-# React + TypeScript + Vite
+# COVID-19 Analytics Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A component-based dashboard for COVID-19 statistics built on the public
+[disease.sh](https://disease.sh/docs/) REST API. The UI is assembled entirely from an in-house
+design system with design tokens, atomic components and Storybook documentation.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19, TypeScript 6, Vite 8
+- Redux Toolkit (global state, listener middleware for persistence)
+- React Router 7
+- Tailwind CSS 4 (used only as a utility compiler for the design tokens)
+- Recharts 3
+- Storybook 11
+- Oxlint
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server on http://localhost:5173 |
+| `npm run build` | Typecheck (`tsc -b`) and build the production bundle |
+| `npm run lint` | Run Oxlint |
+| `npm run storybook` | Open the component library on http://localhost:6006 |
+| `npm run build-storybook` | Build the static Storybook into `storybook-static/` |
 
-## Expanding the Oxlint configuration
+## Architecture
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```text
+src/
+├── ui/                    # Design system: presentation only, knows nothing about the domain
+│   ├── tokens/            #   tokens.css (single source of truth) + Tokens.mdx
+│   ├── atoms/             #   Button, IconButton, Input, Select, Badge, Spinner, Card,
+│   │                      #   Thumbnail, Heading, Text, textLinkClassName()
+│   ├── molecules/         #   FormField, Stat, StatCard, SegmentedControl, StateMessage, Pagination
+│   ├── organisms/         #   DataTable, Panel, FilterPanel, AppHeader
+│   └── index.ts           #   Public API of the design system
+├── components/
+│   ├── layout/            # App shell (Header connects AppHeader to the theme slice)
+│   └── widgets/           # Data-aware widgets composed from the design system
+├── pages/                 # Route components: Dashboard, Country details, 404
+├── store/                 # Redux Toolkit store, slices, listener middleware
+├── services/              # disease.sh API client (AbortSignal-aware)
+├── hooks/                 # useFetch
+└── types/                 # Domain types
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Dependencies point one way only: `pages → widgets → ui`. The `ui` layer never imports the store,
+the router, the API client or domain types, so every component can be rendered in isolation
+(Storybook) and reused outside this project.
+
+Widgets follow a hybrid contract: every prop is optional and falls back to Redux
+(`prop ?? selector`). The same widget works connected in the app and fully controlled in tests.
+
+## Design system
+
+### Tokens
+
+`src/ui/tokens/tokens.css` defines two tiers:
+
+1. **Primitive palette** (`--palette-*` on `:root`): raw colour values. No utilities are generated
+   from them, so components cannot use a palette colour directly.
+2. **Semantic tokens** (`@theme`): roles such as `--color-surface`, `--color-fg-muted`,
+   `--color-primary`, `--color-danger`, `--color-chart-1`, plus fonts, a type scale, spacing,
+   radii (`--radius-control`, `--radius-card`, `--radius-media`) and shadows (`--shadow-card`,
+   `--shadow-popover`). Tailwind turns each one into utilities (`bg-surface`, `rounded-card`).
+
+Tailwind's built-in colour, font, text, radius and shadow scales are reset with
+`--<namespace>-*: initial`. Classes like `bg-gray-500` or `rounded-xl` do not exist in this
+project, so a hard-coded visual value cannot slip in.
+
+### Theming
+
+The dark theme overrides the semantic variables under `.dark`. The class is toggled on
+`#root` only (never on `<html>`) by the theme listener middleware, and applied before the first
+render in `main.tsx` to avoid a flash of the wrong theme. Components contain no `dark:` variants:
+they read the same variables in both themes. Recharts receives `var(--color-chart-*)` strings,
+so the chart follows the theme without subscribing to Redux.
+
+### Component rules
+
+- Variants are props (`variant`, `size`, `tone`, `padding`); each component's options live in a
+  sibling `*.styles.ts` as `as const` arrays that produce both the TypeScript union and the
+  Storybook controls.
+- `className` is accepted only for outer layout (margins, width, grid placement), never for
+  colours or sizes. This is why no class-merging library is needed.
+- Native attributes pass through (`...rest`), so `Input` and `Select` work with a single
+  name-based change handler.
+- Link-like styling is exported as class helpers (`buttonClassName`, `textLinkClassName`) so
+  router links can look like buttons without nesting `<button>` inside `<a>` and without the
+  design system depending on React Router.
+- `DataTable` ignores row clicks that start on interactive elements, so cell renderers never
+  need `stopPropagation()`.
+
+### Storybook
+
+Every component has a `*.stories.tsx` next to it with an autogenerated Docs page (props table
+from TypeScript types), a Playground and stories for its variants and states. The toolbar theme
+switch wraps stories in a `.dark` container, mirroring how the app applies the theme.
+`Foundations/Design Tokens` documents the palette, type scale, radii and shadows.
+
+### Adding a component
+
+1. Pick the level: an atom has no child components, a molecule composes atoms, an organism
+   composes molecules and atoms.
+2. Create `src/ui/<level>/<Name>/<Name>.tsx`, a `<name>.styles.ts` for variant maps and
+   `<Name>.stories.tsx`.
+3. Use semantic token utilities only; add a token to `tokens.css` if a role is missing.
+4. Export it from `src/ui/index.ts` once the app uses it.
