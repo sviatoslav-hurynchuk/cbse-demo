@@ -19,6 +19,10 @@ import {
   textLinkClassName,
 } from '../ui';
 
+// The API returns signed decimal degrees; the hemisphere letter carries the sign instead.
+const formatCoordinate = (value: number, positiveHemisphere: string, negativeHemisphere: string) =>
+  `${Math.abs(value).toFixed(1)}°${value < 0 ? negativeHemisphere : positiveHemisphere}`;
+
 export function CountryDetailPage() {
   const { code } = useParams<{ code: string }>();
   const dispatch = useAppDispatch();
@@ -117,7 +121,7 @@ export function CountryDetailPage() {
                   </Text>
                   {country.lat !== undefined && country.long !== undefined && (
                     <Text as="span" size="xs" tone="subtle" className="ml-3">
-                      Координати: {country.lat.toFixed(1)}°N, {country.long.toFixed(1)}°E
+                      Координати: {formatCoordinate(country.lat, 'N', 'S')}, {formatCoordinate(country.long, 'E', 'W')}
                     </Text>
                   )}
                 </Text>
